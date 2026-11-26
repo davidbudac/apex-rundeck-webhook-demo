@@ -14,7 +14,8 @@ Rundeck; and a small `target` container where the job does its work.
 ## Set it up
 
 You need Docker with Compose v2, about 6 GB of free RAM, 15 GB of free disk and internet access.
-The host also needs `curl`, `python3` and `ssh-keygen`.
+The host also needs `curl`, `python3` and `ssh-keygen`. It has been tested on an x86_64 Linux
+Docker host; macOS and arm64 have not been tested.
 
 ```bash
 git clone https://github.com/davidbudac/apex-rundeck-webhook-demo.git
