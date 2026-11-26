@@ -1,0 +1,10 @@
+# Nodes for the Rundeck project "apex-demo".
+target:
+  nodename: target
+  hostname: target
+  username: rundeck
+  osFamily: unix
+  description: Demo target container (SSH + nginx status page)
+  tags: apex-demo
+  ssh-authentication: privateKey
+  ssh-key-storage-path: keys/project/apex-demo/target.key

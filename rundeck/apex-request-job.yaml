@@ -1,0 +1,68 @@
+# Job run by the "apex-trigger" webhook. The webhook maps the JSON that APEX sends onto these options.
+# The option regexes are the input validation: they keep quotes, <, > and & out of the inline scripts.
+- id: 7c3e2a51-4b8d-4f0e-9a6c-2d1f5e8b9a01
+  uuid: 7c3e2a51-4b8d-4f0e-9a6c-2d1f5e8b9a01
+  name: apex-request
+  group: apex
+  description: Triggered from Oracle APEX by webhook. Does the work on the target container and reports RUNNING, DONE or FAILED back to APEX.
+  executionEnabled: true
+  scheduleEnabled: false
+  loglevel: INFO
+  defaultTab: output
+  nodeFilterEditable: false
+  nodesSelectedByDefault: true
+  nodefilters:
+    filter: 'name: target'
+    dispatch:
+      threadcount: 1
+      keepgoing: false
+      excludePrecedence: true
+      rankOrder: ascending
+      successOnEmptyNodeFilter: false
+  options:
+  - name: request_id
+    description: DEMO_REQUESTS.ID in APEX
+    required: true
+    regex: ^[0-9]{1,12}$
+  - name: action
+    required: true
+    enforced: true
+    values: [deploy, restart-service, run-backup, simulate-failure]
+  - name: env
+    required: true
+    enforced: true
+    values: [dev, test, prod]
+  - name: message
+    value: (none)
+    regex: '^[A-Za-z0-9 .,:;_()/#+=?!-]{0,200}$'
+  - name: requested_by
+    required: true
+    regex: ^[A-Za-z0-9@._-]{1,100}$
+  sequence:
+    keepgoing: false
+    strategy: node-first
+    commands:
+    - description: Tell APEX the job is running
+      script: |-
+        #!/bin/bash
+        /usr/local/bin/report-status '@option.request_id@' RUNNING '@job.execid@' 'Running on target' || echo "WARN: could not reach APEX"
+    - description: Do the work on the target
+      script: |-
+        #!/bin/bash
+        set -euo pipefail
+        echo "Request @option.request_id@: @option.action@ on @option.env@ for @option.requested_by@"
+        echo "Message: @option.message@"
+        sleep 5   # pretend to work, so RUNNING is visible in APEX
+        if [ '@option.action@' = 'simulate-failure' ]; then
+          echo "Simulated failure as requested" >&2
+          exit 1
+        fi
+        /usr/local/bin/record-request '@option.request_id@' '@option.action@' '@option.env@' '@option.requested_by@' '@job.execid@' '@option.message@'
+      errorhandler:
+        script: |-
+          #!/bin/bash
+          /usr/local/bin/report-status '@option.request_id@' FAILED '@job.execid@' 'Work step failed on target'
+    - description: Tell APEX the job is done
+      script: |-
+        #!/bin/bash
+        /usr/local/bin/report-status '@option.request_id@' DONE '@job.execid@' 'Recorded on target'

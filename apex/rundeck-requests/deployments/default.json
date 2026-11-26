@@ -1,0 +1,11 @@
+{
+  "workspace": {
+    "name": "DEMO"
+  },
+  "app": {
+    "id": 100,
+    "databaseSession": {
+      "parsingSchema": "DEMO"
+    }
+  }
+}

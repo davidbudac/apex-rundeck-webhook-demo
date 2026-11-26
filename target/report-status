@@ -1,0 +1,15 @@
+#!/bin/bash
+# Report job progress back to the APEX app through its ORDS REST endpoint.
+#   report-status <request_id> <RUNNING|DONE|FAILED> <execution_id> <detail>
+set -euo pipefail
+. /etc/target/callback.env
+
+id=$1 status=$2 exec_id=$3 detail=${4:-}
+body=$(printf '{"status":"%s","execution_id":%s,"detail":"%s"}' "$status" "$exec_id" "$detail")
+
+curl -fsS --max-time 15 -X POST "${CALLBACK_URL_BASE}/requests/${id}/status" \
+  -H 'Content-Type: application/json' \
+  -H "X-Callback-Secret: ${CALLBACK_SECRET}" \
+  --data "$body"
+echo
+echo "Reported $status for request $id to APEX"

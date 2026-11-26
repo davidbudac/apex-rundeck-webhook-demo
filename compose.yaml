@@ -1,0 +1,46 @@
+# Rundeck and the target container. apexdb (Oracle DB + APEX + ORDS) is created separately by
+# scripts/create-apexdb.sh so that `docker compose down` can never delete the database.
+name: apex-rundeck-webhook-demo
+
+networks:
+  apexrd:
+    external: true   # created by scripts/create-apexdb.sh
+
+services:
+  rundeck:
+    image: rundeck/rundeck:6.3.0
+    container_name: rundeck
+    hostname: rundeck
+    restart: unless-stopped
+    environment:
+      RUNDECK_GRAILS_URL: http://${BIND_IP}:4440
+      RUNDECK_SERVER_ADDRESS: 0.0.0.0
+      RUNDECK_TOKENS_FILE: /home/rundeck/etc/tokens.properties
+    volumes:
+      - rundeck-data:/home/rundeck/server/data
+      - ./rundeck/generated/realm.properties:/home/rundeck/server/config/realm.properties:ro
+      - ./rundeck/generated/tokens.properties:/home/rundeck/etc/tokens.properties:ro
+      - ./rundeck/resources.yaml:/home/rundeck/resources/apex-demo.yaml:ro
+    ports:
+      - "${BIND_IP}:4440:4440"
+    networks: [apexrd]
+
+  target:
+    build: ./target
+    image: apex-rundeck-webhook-demo/target:local
+    container_name: target
+    hostname: target
+    restart: unless-stopped
+    environment:
+      CALLBACK_URL_BASE: http://apexdb:8080/ords/demo/rd
+      CALLBACK_SECRET: ${CALLBACK_SECRET}
+    volumes:
+      - ./rundeck/generated/target_key.pub:/etc/ssh/rundeck_authorized_key.pub:ro
+      - target-status:/srv/status
+    ports:
+      - "${BIND_IP}:8283:80"
+    networks: [apexrd]
+
+volumes:
+  rundeck-data:
+  target-status:

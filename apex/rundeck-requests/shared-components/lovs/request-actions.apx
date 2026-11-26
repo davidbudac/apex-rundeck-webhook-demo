@@ -1,0 +1,31 @@
+lov request-actions (
+    name: REQUEST_ACTIONS
+    source {
+        location: staticValues
+    }
+
+    entry deploy (
+        sequence: 1
+        display: Deploy
+        return: deploy
+    )
+
+    entry restart-service (
+        sequence: 2
+        display: Restart service
+        return: restart-service
+    )
+
+    entry run-backup (
+        sequence: 3
+        display: Run backup
+        return: run-backup
+    )
+
+    entry simulate-failure (
+        sequence: 4
+        display: Simulate a failure
+        return: simulate-failure
+    )
+
+)

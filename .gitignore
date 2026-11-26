@@ -1,0 +1,4 @@
+.env
+rundeck/generated/
+logs/
+*.log

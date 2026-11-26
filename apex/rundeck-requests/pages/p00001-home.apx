@@ -1,0 +1,361 @@
+page 1 (
+    name: Home
+    alias: HOME
+    title: Rundeck Requests
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    javaScript {
+        executeWhenPageLoads:
+            ```javascript-browser
+            // Keep the status column live while Rundeck works on a request.
+            setInterval(function () { apex.region("requests").refresh(); }, 3000);
+            ```
+    }
+
+    region new-request (
+        name: New request
+        title: Send a request to Rundeck
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P1_ACTION (
+        type: selectList
+        label {
+            label: Action
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @request-actions
+            displayNullValue: false
+        }
+        layout {
+            sequence: 10
+            region: @new-request
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P1_ENV (
+        type: selectList
+        label {
+            label: Environment
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @environments
+            displayNullValue: false
+        }
+        layout {
+            sequence: 20
+            region: @new-request
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P1_MESSAGE (
+        type: textField
+        label {
+            label: Message
+            alignment: right
+        }
+        layout {
+            sequence: 30
+            region: @new-request
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            valuePlaceholder: What should happen, e.g. Release 1.4 to test
+        }
+        validation {
+            maxLength: 200
+        }
+    )
+
+    pageItem P1_REQUEST_ID (
+        type: hidden
+        layout {
+            sequence: 40
+            region: @new-request
+            slot: regionBody
+        }
+    )
+
+    button run (
+        buttonName: RUN
+        label: Run in Rundeck
+        layout {
+            sequence: 10
+            region: @new-request
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            templateOptions: #DEFAULT#
+            icon: fa-play
+        }
+    )
+
+    region requests (
+        name: Requests
+        title: Requests
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select id,
+                       action,
+                       env,
+                       message,
+                       requested_by,
+                       status,
+                       case status
+                         when 'DONE'   then 'u-success-text'
+                         when 'FAILED' then 'u-danger-text'
+                         when 'ERROR'  then 'u-danger-text'
+                         else 'u-info-text'
+                       end as status_class,
+                       rundeck_execution_id,
+                       rd_webhook.execution_url(rundeck_execution_id) as rundeck_url,
+                       detail,
+                       created_at,
+                       finished_at
+                  from demo_requests
+                 order by id desc
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: requests
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+                t-Report--rowHighlight
+            ]
+        }
+
+        column ID (
+            type: plainText
+            heading {
+                heading: Request
+                alignment: end
+            }
+            layout {
+                sequence: 10
+                columnAlignment: end
+            }
+            sorting {
+                defaultSequence: 1
+                direction: desc
+                sortable: true
+            }
+        )
+
+        column ACTION (
+            type: plainText
+            heading {
+                heading: Action
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column ENV (
+            type: plainText
+            heading {
+                heading: Env
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column MESSAGE (
+            type: plainText
+            heading {
+                heading: Message
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column REQUESTED_BY (
+            type: plainText
+            heading {
+                heading: By
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column STATUS (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 60
+            }
+            columnFormatting {
+                htmlExpression: <span class="#STATUS_CLASS#"><span class="fa fa-circle" aria-hidden="true"></span> #STATUS#</span>
+            }
+        )
+
+        column STATUS_CLASS (
+            type: hidden
+            layout {
+                sequence: 65
+            }
+        )
+
+        column RUNDECK_EXECUTION_ID (
+            type: plainText
+            heading {
+                heading: Rundeck execution
+                alignment: end
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            columnFormatting {
+                htmlExpression: <a href="#RUNDECK_URL#" target="_blank" rel="noopener">#RUNDECK_EXECUTION_ID#</a>
+            }
+        )
+
+        column RUNDECK_URL (
+            type: hidden
+            layout {
+                sequence: 75
+            }
+        )
+
+        column DETAIL (
+            type: plainText
+            heading {
+                heading: Detail
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column CREATED_AT (
+            type: plainText
+            heading {
+                heading: Created
+            }
+            layout {
+                sequence: 90
+            }
+            appearance {
+                formatMask: SINCE
+            }
+        )
+
+        column FINISHED_AT (
+            type: plainText
+            heading {
+                heading: Finished
+            }
+            layout {
+                sequence: 100
+            }
+            appearance {
+                formatMask: HH24:MI:SS
+            }
+        )
+    )
+
+    validation message-characters (
+        name: Message uses allowed characters
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: itemMatchesRegexp
+            item: P1_MESSAGE
+            regexp: ^[A-Za-z0-9 .,:;_()/#+=?!-]{0,200}$
+        }
+        error {
+            errorMessage: Use letters, digits, spaces and . , : ; _ ( ) / # + = ? ! - only.
+            displayLocation: inlineWithFieldAndInNotification
+            associatedItem: @P1_MESSAGE
+        }
+        serverSideCondition {
+            whenButtonPressed: @run
+        }
+    )
+
+    process submit-request (
+        name: Send request to Rundeck
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P1_REQUEST_ID := rd_webhook.submit_request(
+                                    p_action       => :P1_ACTION,
+                                    p_env          => :P1_ENV,
+                                    p_message      => :P1_MESSAGE,
+                                    p_requested_by => :APP_USER);
+                ```
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Request &P1_REQUEST_ID. sent to Rundeck. Watch its status below.
+        }
+        serverSideCondition {
+            whenButtonPressed: @run
+        }
+    )
+
+)

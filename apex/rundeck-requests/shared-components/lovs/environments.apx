@@ -1,0 +1,25 @@
+lov environments (
+    name: ENVIRONMENTS
+    source {
+        location: staticValues
+    }
+
+    entry dev (
+        sequence: 1
+        display: dev
+        return: dev
+    )
+
+    entry test (
+        sequence: 2
+        display: test
+        return: test
+    )
+
+    entry prod (
+        sequence: 3
+        display: prod
+        return: prod
+    )
+
+)
