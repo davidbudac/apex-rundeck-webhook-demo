@@ -6,6 +6,11 @@ back, and the request in APEX goes SUBMITTED → TRIGGERED → RUNNING → DONE 
 Everything runs in Docker: one container with Oracle Database Free, APEX and ORDS; one with
 Rundeck; and a small `target` container where the job does its work.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.png">
+  <img alt="Architecture: the browser talks to ORDS in the apexdb container. PL/SQL in the database calls the Rundeck webhook, Rundeck runs the job over SSH on the target container, and the target posts the status back to ORDS." src="docs/diagrams/architecture.png">
+</picture>
+
 ## Set it up
 
 You need Docker with Compose v2, about 6 GB of free RAM, 15 GB of free disk and internet access.
@@ -53,6 +58,25 @@ Or from the terminal, which does the same over HTTP:
 ./test.sh                     # expects DONE
 ./test.sh simulate-failure    # expects FAILED
 ```
+
+## How the call and the callback work
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/sequence-dark.png">
+  <img alt="Sequence: the click inserts a row and PL/SQL posts to the Rundeck webhook, which replies with an execution id. The job runs its steps over SSH on the target, which posts RUNNING and then DONE or FAILED back to APEX while the page polls every 3 seconds." src="docs/diagrams/sequence.png">
+</picture>
+
+1. **Run in Rundeck** calls `rd_webhook.submit_request` in the database. It saves the request as
+   SUBMITTED and POSTs it as JSON to the Rundeck webhook with `APEX_WEB_SERVICE`. The call leaves
+   from inside the database, which has a network ACL for `rundeck:4440`.
+2. The webhook's Run Job handler turns the JSON fields into options for the job `apex-request` and
+   answers at once with the execution id. APEX stores it and marks the request TRIGGERED.
+3. The job runs three steps on `target` over SSH. Step 1 reports RUNNING, step 2 does the work and
+   updates the status page, step 3 reports DONE. If step 2 fails, the job's error handler reports
+   FAILED instead.
+4. Each report is a POST from `target` to the ORDS endpoint `/ords/demo/rd/requests/:id/status`.
+   It carries a shared secret in a header. The handler checks the secret and updates the row, and
+   the report in the app picks it up within 3 seconds.
 
 ## Remove it
 

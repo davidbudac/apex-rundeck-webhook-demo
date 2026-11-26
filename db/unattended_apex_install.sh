@@ -3,9 +3,9 @@
 #
 # Forked from Pretius' pretius-23cfree-unattended-apex-installer
 #   https://github.com/Pretius/pretius-23cfree-unattended-apex-installer (src/unattended_apex_install_23c.sh)
-# MIT License, Copyright (c) 2024 Pretius: see db/LICENSE-pretius-installer.
 # as used in Matt Mulvaney's post
 #   https://mattmulvaney.hashnode.dev/single-step-oracle-23c-db-apex-docker-container
+# MIT License, Copyright (c) 2024 Pretius: see db/LICENSE-pretius-installer.
 #
 # Changes from the original (everything else is kept as is):
 #   1. Passwords come from the container environment (ORACLE_PWD, APEX_ADMIN_PWD)

@@ -72,6 +72,7 @@ SQLcl runs inside `apexdb`. Its APEXlang compiler needs Java 17 or newer, so the
 | `target/` | Image for the target container: SSH, nginx, `record-request`, `report-status` |
 | `apex/` | The APEX app as APEXlang source |
 | `scripts/` | The setup steps and the UI smoke test behind `./test.sh` |
+| `docs/diagrams/` | The README diagrams: HTML/SVG sources and the PNGs exported from them |
 
 The pieces of the integration:
 
